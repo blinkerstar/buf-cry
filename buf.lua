@@ -422,7 +422,7 @@ local function makeSlider(page, text, min, max, getter, setter, suffix)
 		end
 	end)
 	track.InputEnded:Connect(function() dragging = false end)
-	track(UserInputService := UIS).InputChanged:Connect(function(i)
+	track(UIS.InputChanged:Connect(function(i)
 		if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then update(i) end
 	end)
 	paint()
@@ -566,6 +566,23 @@ end
 --==============================================================
 -- 11. TAB SYSTEM
 --==============================================================
+local function SelectTab(name)
+	local selectedPage = Pages[name]
+	if not selectedPage then return false end
+	for tabName, page in pairs(Pages) do
+		page.Visible = (tabName == name)
+		local button = TabButtons[tabName]
+		if button then
+			button.BackgroundTransparency = (tabName == name) and 0 or 1
+			button.TextColor3 = (tabName == name) and Theme.ink or Theme.text
+		end
+	end
+	searchResults.Visible = false
+	pageTitle.Text = name
+	selectedPage.CanvasPosition = Vector2.zero
+	return true
+end
+
 local function createTab(name, order)
 	local btn = new("TextButton", {
 		Text = "  " .. name, Font = Enum.Font.GothamBold, TextSize = 11,
@@ -588,14 +605,7 @@ local function createTab(name, order)
 
 	btn.MouseButton1Click:Connect(function()
 		playSound("rbxassetid://6895079853")
-		for n, p in pairs(Pages) do
-			p.Visible = (n == name)
-			TabButtons[n].BackgroundTransparency = (n == name) and 0 or 1
-			TabButtons[n].TextColor3 = (n == name) and Theme.ink or Theme.text
-		end
-		searchResults.Visible = false
-		pageTitle.Text = name
-		page.CanvasPosition = Vector2.zero
+		SelectTab(name)
 	end)
 
 	return page
@@ -630,7 +640,7 @@ searchBox:GetPropertyChangedSignal("Text"):Connect(function()
 			corner(b, 7)
 			b.MouseButton1Click:Connect(function()
 				searchBox.Text = ""
-				TabButtons[item.page].MouseButton1Click:Fire()
+				SelectTab(item.page)
 				task.wait(0.05)
 				flash(item.row)
 			end)
@@ -693,7 +703,7 @@ do
 
 	section(homeP, "Accesos rápidos")
 	makeButton(homeP, "Abrir Quick Menu", function() quickMenu.Visible = true end, true)
-	makeButton(homeP, "Abrir Theme Studio", function() TabButtons["THEME"].MouseButton1Click:Fire() end)
+	makeButton(homeP, "Abrir Theme Studio", function() SelectTab("THEME") end)
 	makeButton(homeP, "Guardar configuración", function() SaveConfig("quick") end)
 end
 
@@ -745,7 +755,7 @@ do
 	makeToggle(visualP, "Sheriff Highlight", function() return Cfg.sheriffHighlight end, function(v) Cfg.sheriffHighlight = v end)
 
 	section(visualP, "Colores")
-	makeButton(visualP, "Editar Highlight Colors", function() TabButtons["THEME"].MouseButton1Click:Fire() end)
+	makeButton(visualP, "Editar Highlight Colors", function() SelectTab("THEME") end)
 	makeToggle(visualP, "FOV Visualizer", function() return Cfg.fovCircle end, function(v) Cfg.fovCircle = v end)
 end
 
@@ -929,8 +939,8 @@ do
 	makeButton(bufP, "Preset Visual Only", function() ApplyFeaturePreset("visual") end)
 
 	section(bufP, "BUF Customizer")
-	makeButton(bufP, "Abrir Theme Studio", function() TabButtons["THEME"].MouseButton1Click:Fire() end)
-	makeButton(bufP, "Custom Keybinds", function() TabButtons["MISC"].MouseButton1Click:Fire() end)
+	makeButton(bufP, "Abrir Theme Studio", function() SelectTab("THEME") end)
+	makeButton(bufP, "Custom Keybinds", function() SelectTab("MISC") end)
 end
 
 --==============================================================
@@ -1563,7 +1573,7 @@ end))
 -- 20. INIT
 --==============================================================
 ApplyTheme()
-TabButtons["HOME"].MouseButton1Click:Fire()
+SelectTab("HOME")
 task.spawn(function()
 	task.wait(0.6)
 	notify("BUF", "v1.0.0 · Cry for mercy cargado.", 4)
